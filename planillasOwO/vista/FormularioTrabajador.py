@@ -1,185 +1,136 @@
+# vista/formularioTrabajador.py
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-class FormularioTrabajadorView(tk.Toplevel):
-    def __init__(self, controller, parent, trabajador=None):
-        super().__init__(parent)
-        self.controller = controller
-        self.parent = parent
-        self.trabajador = trabajador  # Si es None, es nuevo; si tiene datos, es edición
-        
-        self.title("Registrar Trabajador" if not trabajador else "Editar Trabajador")
-        self.geometry("500x600")
-        self.resizable(False, False)
-        
-        # Centrar ventana
-        self.transient(parent)
-        self.grab_set()
-        
-        # Cargar datos iniciales (sucursales y AFPs)
-        self.datos_iniciales = self.controller.cargar_datos_iniciales()
-        
-        self.crear_widgets()
-        
-        if trabajador:
-            self.cargar_datos_trabajador()
-    
-    def crear_widgets(self):
-        # Frame principal con scroll
-        canvas = tk.Canvas(self)
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
-        scrollable_frame = ttk.Frame(canvas)
-        
-        scrollable_frame.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
-        
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-        
-        # Campos del formulario
-        row = 0
-        campos = [
-            ("DNI (8 dígitos):", "dni"),
-            ("Nombre:", "nombre"),
-            ("Apellido Paterno:", "apellido_p"),
-            ("Apellido Materno:", "apellido_m"),
-            ("Cargo:", "cargo"),
-            ("Tipo Trabajo:", "tipo_trabajo"),
-            ("Sueldo Base:", "sueldo_base"),
-            ("Asignación Familiar:", "asig_familiar")
-        ]
-        
-        self.entries = {}
-        
-        for label, key in campos:
-            tk.Label(scrollable_frame, text=label, font=("Arial", 10, "bold")).grid(
-                row=row, column=0, sticky="w", padx=10, pady=5)
-            
-            if key == "tipo_trabajo":
-                self.entries[key] = ttk.Combobox(scrollable_frame, values=["Remoto", "Presencial", "Hibrido"])
-            else:
-                self.entries[key] = tk.Entry(scrollable_frame, width=30)
-            
-            self.entries[key].grid(row=row, column=1, padx=10, pady=5)
-            row += 1
-        
-        # Sucursal
-        tk.Label(scrollable_frame, text="Sucursal:", font=("Arial", 10, "bold")).grid(
-            row=row, column=0, sticky="w", padx=10, pady=5)
-        self.sucursal_combo = ttk.Combobox(scrollable_frame, width=27)
-        self.sucursal_combo.grid(row=row, column=1, padx=10, pady=5)
-        row += 1
-        
-        # AFP
-        tk.Label(scrollable_frame, text="AFP:", font=("Arial", 10, "bold")).grid(
-            row=row, column=0, sticky="w", padx=10, pady=5)
-        self.afp_combo = ttk.Combobox(scrollable_frame, width=27)
-        self.afp_combo.grid(row=row, column=1, padx=10, pady=5)
-        row += 1
-        
-        # Cargar datos en combos
-        if self.datos_iniciales:
-            sucursales = self.datos_iniciales.get('sucursales', [])
-            self.sucursal_combo['values'] = [f"{s['id']} - {s['nombre']}" for s in sucursales]
-            
-            afps = self.datos_iniciales.get('afps', [])
-            self.afp_combo['values'] = [f"{a['codigo']} - {a['nombre']}" for a in afps]
-        
+class FormularioTrabajador:
+    def __init__(self, parent, trabajador_dao, afp_dao, sucursal_dao, modo="nuevo", trabajador=None):
+        self.trabajador_dao = trabajador_dao
+        self.afp_dao = afp_dao
+        self.sucursal_dao = sucursal_dao
+        self.modo = modo
+        self.trabajador = trabajador
+
+        self.ventana = tk.Toplevel(parent)
+        self.ventana.title("Nuevo Trabajador" if modo=="nuevo" else "Editar Trabajador")
+        self.ventana.geometry("500x600")
+        self.ventana.resizable(False, False)
+
+        self._crear_formulario()
+        if modo == "editar" and trabajador:
+            self._cargar_datos()
+
+    def _crear_formulario(self):
+        frame = ttk.Frame(self.ventana, padding=20)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        # Campos
+        ttk.Label(frame, text="DNI (8 dígitos):").grid(row=0, column=0, sticky=tk.W, pady=5)
+        self.dni_entry = ttk.Entry(frame, width=20)
+        self.dni_entry.grid(row=0, column=1, pady=5)
+        if self.modo == "editar":
+            self.dni_entry.config(state='readonly')
+
+        ttk.Label(frame, text="Nombres:").grid(row=1, column=0, sticky=tk.W, pady=5)
+        self.nombre_entry = ttk.Entry(frame, width=30)
+        self.nombre_entry.grid(row=1, column=1, pady=5)
+
+        ttk.Label(frame, text="Apellido Paterno:").grid(row=2, column=0, sticky=tk.W, pady=5)
+        self.ap_p_entry = ttk.Entry(frame, width=30)
+        self.ap_p_entry.grid(row=2, column=1, pady=5)
+
+        ttk.Label(frame, text="Apellido Materno:").grid(row=3, column=0, sticky=tk.W, pady=5)
+        self.ap_m_entry = ttk.Entry(frame, width=30)
+        self.ap_m_entry.grid(row=3, column=1, pady=5)
+
+        ttk.Label(frame, text="Cargo:").grid(row=4, column=0, sticky=tk.W, pady=5)
+        self.cargo_entry = ttk.Entry(frame, width=30)
+        self.cargo_entry.grid(row=4, column=1, pady=5)
+
+        ttk.Label(frame, text="Tipo Trabajo:").grid(row=5, column=0, sticky=tk.W, pady=5)
+        self.tipo_combo = ttk.Combobox(frame, values=["Remoto", "Presencial", "Hibrido"], width=27)
+        self.tipo_combo.grid(row=5, column=1, pady=5)
+
+        ttk.Label(frame, text="AFP:").grid(row=6, column=0, sticky=tk.W, pady=5)
+        self.afp_combo = ttk.Combobox(frame, width=27)
+        self.afp_combo.grid(row=6, column=1, pady=5)
+        self._cargar_afps()
+
+        ttk.Label(frame, text="Sucursal:").grid(row=7, column=0, sticky=tk.W, pady=5)
+        self.sucursal_combo = ttk.Combobox(frame, width=27)
+        self.sucursal_combo.grid(row=7, column=1, pady=5)
+        self._cargar_sucursales()
+
+        ttk.Label(frame, text="Sueldo Base:").grid(row=8, column=0, sticky=tk.W, pady=5)
+        self.sueldo_entry = ttk.Entry(frame, width=20)
+        self.sueldo_entry.grid(row=8, column=1, pady=5)
+
+        ttk.Label(frame, text="Asignación Familiar:").grid(row=9, column=0, sticky=tk.W, pady=5)
+        self.asig_entry = ttk.Entry(frame, width=20)
+        self.asig_entry.grid(row=9, column=1, pady=5)
+        self.asig_entry.insert(0, "0")
+
         # Botones
-        frame_botones = tk.Frame(scrollable_frame)
-        frame_botones.grid(row=row, column=0, columnspan=2, pady=20)
-        
-        tk.Button(frame_botones, text="Guardar", bg="#4CAF50", fg="white", 
-                 font=("Arial", 10, "bold"), command=self.guardar).pack(side="left", padx=10)
-        
-        tk.Button(frame_botones, text="Cancelar", bg="#f44336", fg="white", 
-                 font=("Arial", 10, "bold"), command=self.destroy).pack(side="left", padx=10)
-        
-        # Empaquetar canvas y scrollbar
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-    
-    def cargar_datos_trabajador(self):
-        """Carga datos del trabajador en edición"""
-        self.entries['dni'].insert(0, self.trabajador.get('dni', ''))
-        self.entries['dni'].config(state='disabled')  # No permitir cambiar DNI
-        
-        self.entries['nombre'].insert(0, self.trabajador.get('nombre', ''))
-        self.entries['apellido_p'].insert(0, self.trabajador.get('apellido_p', ''))
-        self.entries['apellido_m'].insert(0, self.trabajador.get('apellido_m', ''))
-        self.entries['cargo'].insert(0, self.trabajador.get('cargo', ''))
-        self.entries['tipo_trabajo'].set(self.trabajador.get('tipo_trabajo', ''))
-        self.entries['sueldo_base'].insert(0, self.trabajador.get('sueldo_base', ''))
-        self.entries['asig_familiar'].insert(0, self.trabajador.get('asig_familiar', '0'))
-        
-        # Seleccionar sucursal y AFP en combos
-        sucursal_id = self.trabajador.get('sucursal_id')
-        for item in self.sucursal_combo['values']:
-            if str(sucursal_id) in item:
-                self.sucursal_combo.set(item)
+        btn_guardar = ttk.Button(frame, text="Guardar", command=self.guardar)
+        btn_guardar.grid(row=10, column=0, pady=20)
+        btn_cancelar = ttk.Button(frame, text="Cancelar", command=self.ventana.destroy)
+        btn_cancelar.grid(row=10, column=1, pady=20)
+
+    def _cargar_afps(self):
+        afps = self.afp_dao.listar_todos()
+        self.afp_combo['values'] = [f"{a.codigo} - {a.nombre}" for a in afps]
+        if afps:
+            self.afp_combo.current(0)
+
+    def _cargar_sucursales(self):
+        sucursales = self.sucursal_dao.listar_todas()
+        self.sucursal_combo['values'] = [f"{s.id} - {s.nombre} ({s.ciudad})" for s in sucursales]
+        if sucursales:
+            self.sucursal_combo.current(0)
+
+    def _cargar_datos(self):
+        self.dni_entry.insert(0, self.trabajador.dni)
+        self.nombre_entry.insert(0, self.trabajador.nombre)
+        self.ap_p_entry.insert(0, self.trabajador.apellido_p)
+        self.ap_m_entry.insert(0, self.trabajador.apellido_m)
+        self.cargo_entry.insert(0, self.trabajador.cargo)
+        self.tipo_combo.set(self.trabajador.tipo_trabajo or "Presencial")
+        # Seleccionar AFP y sucursal
+        for idx, val in enumerate(self.afp_combo['values']):
+            if val.startswith(str(self.trabajador.afp_id)):
+                self.afp_combo.current(idx)
                 break
-        
-        afp_id = self.trabajador.get('afp_id')
-        for item in self.afp_combo['values']:
-            if str(afp_id) in item:
-                self.afp_combo.set(item)
+        for idx, val in enumerate(self.sucursal_combo['values']):
+            if val.startswith(str(self.trabajador.sucursal_id)):
+                self.sucursal_combo.current(idx)
                 break
-    
+
     def guardar(self):
-        # Validaciones
-        dni = self.entries['dni'].get()
-        if len(dni) != 8 or not dni.isdigit():
-            messagebox.showerror("El DNI debe tener 8 dígitos numéricos...")
-            return
-        
-        sueldo_base = self.entries['sueldo_base'].get()
         try:
-            sueldo_base = float(sueldo_base)
-            if sueldo_base < 1025:
-                messagebox.showerror("El sueldo base no puede ser menor a S/ 1025...")
-                return
-        except:
-            messagebox.showerror("Sueldo base debe ser un número...")
-            return
-        
-        # Extraer IDs de combos
-        sucursal_seleccionada = self.sucursal_combo.get()
-        if not sucursal_seleccionada:
-            messagebox.showerror("Seleccione una sucursal")
-            return
-        sucursal_id = int(sucursal_seleccionada.split(' - ')[0])
-        
-        afp_seleccionada = self.afp_combo.get()
-        if not afp_seleccionada:
-            messagebox.showerror("ESeleccione una AFP")
-            return
-        afp_id = int(afp_seleccionada.split(' - ')[0])
-        
-        # Preparar datos
-        datos = {
-            'dni': dni,
-            'nombre': self.entries['nombre'].get(),
-            'apellido_p': self.entries['apellido_p'].get(),
-            'apellido_m': self.entries['apellido_m'].get(),
-            'cargo': self.entries['cargo'].get(),
-            'tipo_trabajo': self.entries['tipo_trabajo'].get(),
-            'sueldo_base': sueldo_base,
-            'asig_familiar': float(self.entries['asig_familiar'].get() or 0),
-            'sucursal_id': sucursal_id,
-            'afp_id': afp_id
-        }
-        
-        # Registrar o actualizar
-        if self.trabajador:
-            # TODO: Implementar actualización
-            messagebox.showinfo("Info", "Función de edición en desarrollo")
-        else:
-            resultado = self.controller.registrar_trabajador(datos)
-            if resultado and resultado.get('success'):
-                messagebox.showinfo("Éxito", resultado.get('message'))
-                self.parent.refrescar_lista()
-                self.destroy()
+            dni = self.dni_entry.get().strip()
+            nombre = self.nombre_entry.get().strip()
+            ap_p = self.ap_p_entry.get().strip()
+            ap_m = self.ap_m_entry.get().strip()
+            cargo = self.cargo_entry.get().strip()
+            tipo_trabajo = self.tipo_combo.get()
+            afp_seleccionado = self.afp_combo.get().split(" - ")[0]
+            sucursal_seleccionado = self.sucursal_combo.get().split(" - ")[0]
+            sueldo_base = float(self.sueldo_entry.get())
+            asig_familiar = float(self.asig_entry.get())
+
+            if self.modo == "nuevo":
+                self.trabajador_dao.crear_completo(
+                    dni, nombre, ap_p, ap_m, cargo, tipo_trabajo,
+                    int(afp_seleccionado), sueldo_base, asig_familiar, int(sucursal_seleccionado)
+                )
+                messagebox.showinfo("Éxito", "Trabajador creado correctamente")
             else:
-                messagebox.showerror("Error", resultado.get('message', 'Error al registrar'))
+                # Editar: actualiza datos en trabajador (no sueldo)
+                self.trabajador_dao.editar(
+                    dni, cargo, tipo_trabajo, int(sucursal_seleccionado)
+                )
+                # Opcional: actualizar sueldo base si se desea
+                # Se podría llamar a sp_actualizar_sueldo_base por separado
+                messagebox.showinfo("Éxito", "Trabajador actualizado")
+            self.ventana.destroy()
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo guardar: {e}")

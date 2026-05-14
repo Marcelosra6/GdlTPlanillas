@@ -1,9 +1,7 @@
-from .Trabajador import TrabajadorMod
-from .Planilla import PlanillaMod
-from .Sucursal import SucursalMod
-__all__ = [
-    'TrabajadorMod',
-    'PlanillaMod',
-    'SucursalMod',
-    'DBConfigMod'
-]
+# modelo/__init__.py
+from .afp import AFP
+from .aportaciones import Aportaciones
+from .planilla import Planilla
+from .sucursal import Sucursal
+from .trabajador import Trabajador
+from .usuario import Usuario

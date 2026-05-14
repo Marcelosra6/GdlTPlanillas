@@ -1,12 +1,5 @@
-# Configuración global de la base de datos Sxtng
-DB_PARAMS = {
-    "host": "localhost",
-    "database": "Sxtng",
-    "user": "admin",
-    "password": "$xtngtngtngshr",
-    "port": "5432"
+DB_CONFIG = {
+    'host': 'localhost',
+    'port': 5432,
+    'dbname': 'Sxtng'   
 }
-
-# Configuraciones de la App
-APP_NAME = "Sistema de Planillas"
-VERSION = "1.0.0"

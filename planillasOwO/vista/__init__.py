@@ -1,5 +1,4 @@
-from .Login import LoginView
-from .Principal import PrincipalView
-from .FormularioTrabajador import FormularioTrabajadorView
+from .login import VentanaLogin
+from .principal import VentanaPrincipal
+from .formularioTrabajador import FormularioTrabajador
 
-__all__ = ['LoginView', 'PrincipalView','FormularioTrabajadorView']

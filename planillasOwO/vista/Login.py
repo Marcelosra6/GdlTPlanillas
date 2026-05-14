@@ -1,72 +1,67 @@
+# vista/login.py
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import ttk, messagebox
+from controlador.autenticacion import Autenticacion
+from vista.principal import VentanaPrincipal
 
+class VentanaLogin:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.title("Sistema de Planilla - Login")
+        self.root.geometry("450x350")
+        self.root.resizable(False, False)
 
-class LoginView(tk.Tk):
-    def __init__(self, controller):
-        super().__init__()
-        self.controller = controller
-        self.title("LOGIN")
-        self.geometry("300x250")
-        self.center_window()
+        self.auth = Autenticacion()
 
-        self.user_var = tk.StringVar()
-        self.pass_var = tk.StringVar()
+        # Variables
+        self.username_var = tk.StringVar()
+        self.password_var = tk.StringVar()
 
-        # Componentes
-        tk.Label(self, text="Usuario:", font=("Arial", 10)).pack(pady=(20, 5))
-        self.entry_user = tk.Entry(self, textvariable=self.user_var, width=25)
-        self.entry_user.pack(pady=5)
-        
-        tk.Label(self, text="Password:", font=("Arial", 10)).pack(pady=5)
-        self.entry_pass = tk.Entry(self, textvariable=self.pass_var, show="*", width=25)
-        self.entry_pass.pack(pady=5)
-        
-        self.entry_pass.bind('<Return>', lambda event: self.intentar_login())
-        
-        tk.Button(self, text="Entrar", command=self.intentar_login, 
-                 bg="#4CAF50", fg="white", width=15).pack(pady=20)
-        
-        self.status_label = tk.Label(self, text="", fg="red")
-        self.status_label.pack()
+        self._crear_widgets()
+        self.root.bind('<Return>', lambda e: self.iniciar_sesion())
 
-    def center_window(self):#centrar
-        self.update_idletasks()
-        width = 300
-        height = 250
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f'{width}x{height}+{x}+{y}')
+    def _crear_widgets(self):
+        frame = ttk.Frame(self.root, padding=20)
+        frame.pack(fill=tk.BOTH, expand=True)
 
-    def intentar_login(self):
-        user = self.entry_user.get()
-        pw = self.entry_pass.get()
-        # Llamamos al controlador
-        usuario_validado = self.controller.login(user, pw)
-        if not user or not pw:
-            messagebox.showwarning("Ingrese usuario y contraseña...")
-            return
-        try:#validacion
-            usuario_validado = self.controller.login(user, pw)
-            
-            if usuario_validado:
-                self.status_label.config(text="Entrado...")
-                self.update()
-                self.after(500, self.abrir_sistema)  # Esperar medio segundo
-            else:
-                self.status_label.config(text="")
-                messagebox.showerror("Credenciales incorrectas...")
-                self.entry_pass.delete(0, tk.END)
-                self.entry_pass.focus()
+        # Información de usuarios válidos
+        info_texto = """Usuarios del sistema:
+
+        • administrador  (contraseña: $xtngtngtngshr)
+        • rrhh           (contraseña: rrhh987)
+        • empleado       (contraseña: empleado123)
+
+        Nota: Los usuarios son los de PostgreSQL,
+        no los de la tabla usuarios."""
                 
-        except Exception as e:
-            self.status_label.config(text="")
-            messagebox.showerror("Error", f"Error al conectar: {str(e)}")
-            print(f"Error detallado: {e}")
-            import traceback
-            traceback.print_exc()
-    
-    def abrir_sistema(self):
-        self.destroy()  # Cerrar login
-        if hasattr(self.controller, 'abrir_vista_principal'):
-            self.controller.abrir_vista_principal()
+        info_label = ttk.Label(frame, text=info_texto, foreground="gray", justify=tk.LEFT)
+        info_label.grid(row=0, column=0, columnspan=2, pady=10, sticky=tk.W)
+
+        ttk.Separator(frame, orient='horizontal').grid(row=1, column=0, columnspan=2, sticky="ew", pady=10)
+
+        ttk.Label(frame, text="Usuario:").grid(row=2, column=0, sticky=tk.W, pady=5)
+        ttk.Entry(frame, textvariable=self.username_var, width=30).grid(row=2, column=1, pady=5)
+
+        ttk.Label(frame, text="Contraseña:").grid(row=3, column=0, sticky=tk.W, pady=5)
+        ttk.Entry(frame, textvariable=self.password_var, show="*", width=30).grid(row=3, column=1, pady=5)
+
+        btn_login = ttk.Button(frame, text="Ingresar", command=self.iniciar_sesion)
+        btn_login.grid(row=4, column=0, columnspan=2, pady=20)
+
+    def iniciar_sesion(self):
+        username = self.username_var.get().strip()
+        password = self.password_var.get()
+
+        if not username or not password:
+            messagebox.showerror("Error", "Ingrese usuario y contraseña")
+            return
+
+        if self.auth.login(username, password):
+            self.root.destroy()
+            app = VentanaPrincipal(self.auth)
+            app.run()
+        else:
+            messagebox.showerror("Error", "Credenciales inválidas.\nUse:\n- administrador\n- rrhh\n- empleado")
+
+    def run(self):
+        self.root.mainloop()
